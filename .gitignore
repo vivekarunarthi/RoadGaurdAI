@@ -14,3 +14,4 @@ node_modules/
 US_Accidents_Last_3_Years.csv
 roadguardai_model_output/
 backend/venv/
+!backend/.env.example

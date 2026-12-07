@@ -5,16 +5,16 @@ from pathlib import Path
 
 import mysql.connector
 from mysql.connector import Error
-from dotenv import load_dotenv
 
 
-load_dotenv(Path(__file__).with_name(".env"))
-
+# Database credentials are supplied through environment variables.
+# Never commit real credentials or a .env file to source control.
 DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DB_NAME = os.getenv("DB_NAME", "roadguardai")
 DB_PORT = int(os.getenv("DB_PORT", "3306"))
+DB_SSL_VERIFY = os.getenv("DB_SSL_VERIFY", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 logger = logging.getLogger(__name__)
 _schema_initialized = False
@@ -26,7 +26,7 @@ _SCHEMA_STATEMENTS = (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         full_name VARCHAR(120) NOT NULL,
         username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
-        email VARCHAR(254) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL,
+        email VARCHAR(254) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
         password_hash VARCHAR(255) NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -112,42 +112,27 @@ _SCHEMA_STATEMENTS = (
 )
 
 def _connect_to_database():
-
     if not DB_PASSWORD:
-        raise ValueError("Please configure DB_PASSWORD in backend/.env")
+        raise ValueError("DB_PASSWORD is not configured. Set it in the hosting provider environment variables.")
 
     options = {
         "host": DB_HOST,
         "user": DB_USER,
         "password": DB_PASSWORD,
         "port": DB_PORT,
-        "connection_timeout": 5,
+        "connection_timeout": 10,
+        "autocommit": False,
     }
 
-    database = DB_NAME
+    # TiDB Cloud Starter public endpoints require TLS. The system trust store
+    # is used; certificate and hostname verification remain enabled.
+    if DB_SSL_VERIFY:
+        options.update({
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True,
+        })
 
-    try:
-        return mysql.connector.connect(database=database, **options)
-
-    except Error as error:
-        if error.errno != 1049:
-            raise
-
-    server_connection = mysql.connector.connect(**options)
-
-    try:
-        cursor = server_connection.cursor()
-        cursor.execute(
-            f"CREATE DATABASE IF NOT EXISTS `{database}` "
-            "CHARACTER SET utf8mb4"
-        )
-        cursor.close()
-        server_connection.commit()
-
-    finally:
-        server_connection.close()
-
-    return mysql.connector.connect(database=database, **options)
+    return mysql.connector.connect(database=DB_NAME, **options)
 
 def _ensure_schema(connection):
     global _schema_initialized
