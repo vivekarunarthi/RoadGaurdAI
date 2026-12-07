@@ -25,8 +25,8 @@ _SCHEMA_STATEMENTS = (
     CREATE TABLE IF NOT EXISTS users (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         full_name VARCHAR(120) NOT NULL,
-        username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
-        email VARCHAR(254) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+        username VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+        email VARCHAR(254) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
         password_hash VARCHAR(255) NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -38,7 +38,7 @@ _SCHEMA_STATEMENTS = (
     """,
     """
     CREATE TABLE IF NOT EXISTS auth_sessions (
-        token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        token_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
         user_id BIGINT UNSIGNED NOT NULL,
         expires_at DATETIME NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -51,8 +51,8 @@ _SCHEMA_STATEMENTS = (
     """,
     """
     CREATE TABLE IF NOT EXISTS auth_login_attempts (
-        ip_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-        identifier_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        ip_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+        identifier_hash CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
         attempts SMALLINT UNSIGNED NOT NULL DEFAULT 0,
         window_started_at DATETIME NOT NULL,
         locked_until DATETIME NULL,
