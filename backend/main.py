@@ -66,7 +66,8 @@ async def protect_cookie_mutations(request: Request, call_next):
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ###CSV PATH CHECK
 ACCIDENTS_CSV = os.path.abspath(
-    os.path.join(BASE_DIR, "..", "US_Accidents_Last_3_Years.csv")
+    os.path.join(BASE_DIR, "..", "US_Accidents_Hotspots.csv.gz")
+)
 )
 print("Accident CSV path:", ACCIDENTS_CSV)
 print("Accident CSV found:", os.path.exists(ACCIDENTS_CSV))
@@ -88,17 +89,41 @@ with open(METADATA_PATH, "r") as file:
 # --------------------------------
 @lru_cache(maxsize=1)
 def load_hotspot_rows():
+
+    if not os.path.exists(ACCIDENTS_CSV):
+        raise HTTPException(
+            status_code=503,
+            detail="Hotspot dataset not found"
+        )
+
     accidents = pd.read_csv(
         ACCIDENTS_CSV,
-        usecols=["Start_Lat", "Start_Lng", "Severity", "State", "Start_Time"]
+        compression="gzip",
+        usecols=[
+            "Start_Lat",
+            "Start_Lng",
+            "Severity",
+            "State",
+            "Start_Time"
+        ],
+        dtype={
+            "Start_Lat": "float64",
+            "Start_Lng": "float64",
+            "Severity": "float64",
+            "State": "category"
+        }
     )
+
     accidents["Start_Time"] = pd.to_datetime(
-        accidents["Start_Time"], errors="coerce"
+        accidents["Start_Time"],
+        errors="coerce"
     )
-    return accidents.dropna(
+
+    accidents = accidents.dropna(
         subset=["Start_Lat", "Start_Lng", "Severity"]
     )
 
+    return accidents
 @app.get("/hotspots")
 def get_hotspots(
     limit: int = Query(default=100, ge=1, le=500),
@@ -160,11 +185,11 @@ def get_hotspots(
             "avg_severity": round(float(row.avg_severity), 2)
         })
 
-    return {
-        "data_source": "US_Accidents_Last_3_Years.csv",
-        "grid_size_degrees": 0.01,
-        "hotspots": hotspots
-    }
+   return {
+    "data_source": "US_Accidents_Hotspots.csv.gz",
+    "grid_size_degrees": 0.01,
+    "hotspots": hotspots
+}
 
 # --------------------------------
 # 3. DEFINE INPUT DATA STRUCTURE
