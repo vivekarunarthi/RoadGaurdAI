@@ -64,11 +64,12 @@ async def protect_cookie_mutations(request: Request, call_next):
 # --------------------------------
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-###CSV PATH CHECK
+
+# CSV PATH CHECK
 ACCIDENTS_CSV = os.path.abspath(
     os.path.join(BASE_DIR, "..", "US_Accidents_Hotspots.csv.gz")
 )
-)
+
 print("Accident CSV path:", ACCIDENTS_CSV)
 print("Accident CSV found:", os.path.exists(ACCIDENTS_CSV))
 
